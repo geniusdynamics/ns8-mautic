@@ -41,7 +41,7 @@ Install Mautic
     Should Be Equal As Integers    ${rc}  0    ${output}
 
 Migration count
-    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mariadb-app sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE" -N -e "SELECT COUNT(*) FROM doctrine_migration_versions"'
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mariadb-app sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE" -N -e "SELECT COUNT(*) FROM migrations"'
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    ${output}
     RETURN    ${output}

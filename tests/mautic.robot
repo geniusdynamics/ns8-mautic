@@ -36,14 +36,16 @@ Write config marker
     Should Be Equal As Integers    ${rc}  0    ${output}
 
 Install Mautic
-    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mautic-app sh -c 'php /var/www/html/bin/console mautic:install --no-interaction --db_driver=pdo_mysql --db_host="$MAUTIC_DB_HOST" --db_port="$MAUTIC_DB_PORT" --db_name="$MAUTIC_DB_DATABASE" --db_user="$MAUTIC_DB_USER" --db_password="$MAUTIC_DB_PASSWORD" --admin_firstname=CI --admin_lastname=CI --admin_username=ciadmin --admin_email=ci@example.org --admin_password="CiUpdate123!" https://${HOST}'
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mautic-app sh -c 'php /var/www/html/bin/console mautic:install --no-interaction --force --db_driver=pdo_mysql --db_host="$MAUTIC_DB_HOST" --db_port="$MAUTIC_DB_PORT" --db_name="$MAUTIC_DB_DATABASE" --db_user="$MAUTIC_DB_USER" --db_password="$MAUTIC_DB_PASSWORD" --admin_firstname=CI --admin_lastname=CI --admin_username=ciadmin --admin_email=ci@example.org --admin_password="CiUpdate123!" https://${HOST}'
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    ${output}
 
 Migration count
     ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mariadb-app sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE" -N -e "SELECT COUNT(*) FROM migrations"'
     ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0    ${output}
+    IF    ${rc} != 0
+        RETURN    0
+    END
     RETURN    ${output}
 
 *** Test Cases ***

@@ -35,6 +35,17 @@ Write config marker
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    ${output}
 
+Install Mautic
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mautic-app sh -c 'php /var/www/html/bin/console mautic:install --no-interaction --db_driver=pdo_mysql --db_host="$MAUTIC_DB_HOST" --db_port="$MAUTIC_DB_PORT" --db_name="$MAUTIC_DB_DATABASE" --db_user="$MAUTIC_DB_USER" --db_password="$MAUTIC_DB_PASSWORD" --admin_firstname=CI --admin_lastname=CI --admin_username=ciadmin --admin_email=ci@example.org --admin_password="CiUpdate123!" https://${HOST}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    ${output}
+
+Migration count
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mariadb-app sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE" -N -e "SELECT COUNT(*) FROM doctrine_migration_versions"'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    ${output}
+    RETURN    ${output}
+
 *** Test Cases ***
 Check if mautic is installed correctly
     IF    '${SCENARIO}' == 'update'
@@ -64,8 +75,12 @@ Prepare Mautic 6 data before the update
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
     ${image} =    Mautic image
     Should Contain    ${image}    6.
+    Install Mautic
     Create database marker
     Write config marker
+    ${count} =    Migration count
+    Should Be True    int(${count}) >= 1
+    Set Suite Variable    ${migrations_before}    ${count}
 
 Update mautic to the image under test
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
@@ -80,6 +95,8 @@ Check data survives the Mautic 7 update
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
     ${count} =    Database marker count
     Should Be Equal    ${count}    1
+    ${migrations_after} =    Migration count
+    Should Be True    int(${migrations_after}) > int(${migrations_before})    Mautic 7 migrations did not advance (before=${migrations_before}, after=${migrations_after})
     ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec mautic-app cat /var/www/html/config/ci-update.txt
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    ${output}
